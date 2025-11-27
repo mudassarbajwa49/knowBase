@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "86536743902",
-    "project_id": "knowbase-22429",
-    "storage_bucket": "knowbase-22429.firebasestorage.app"
+    "project_number": "34996144772",
+    "project_id": "knowbase-app-47444",
+    "storage_bucket": "knowbase-app-47444.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:86536743902:android:5aa88b07b36dfb2e910b4f",
+        "mobilesdk_app_id": "1:34996144772:android:2bbbb85b33ceb2fbded0d1",
         "android_client_info": {
           "package_name": "com.example.figmapp.figma_to_flutter_app"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBaBV_qBuCXW7b39SpOlxDC6ALSL5_HZ9Q"
+          "current_key": "AIzaSyBfYimzOZG3TFsufwEQSmRrTEzNx6WCi7Y"
         }
       ],
       "services": {

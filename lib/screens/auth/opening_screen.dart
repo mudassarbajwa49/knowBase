@@ -3,6 +3,10 @@ import 'signup_choice_screen.dart';
 import 'login_screen.dart';
 
 class OpeningScreen extends StatelessWidget {
+  // --- ADD THIS LINE ---
+  const OpeningScreen({super.key});
+  // --------------------
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -33,7 +37,7 @@ class OpeningScreen extends StatelessWidget {
                       MaterialPageRoute(builder: (_) => LoginScreen()));
                 },
                 style: ElevatedButton.styleFrom(
-                    minimumSize: Size(double.infinity, 48)),
+                    minimumSize: const Size(double.infinity, 48)),
                 child: const Text("Sign In"),
               ),
               const SizedBox(height: 16),
@@ -43,7 +47,7 @@ class OpeningScreen extends StatelessWidget {
                       MaterialPageRoute(builder: (_) => SignupChoiceScreen()));
                 },
                 style: OutlinedButton.styleFrom(
-                    minimumSize: Size(double.infinity, 48)),
+                    minimumSize: const Size(double.infinity, 48)),
                 child: const Text("Create account"),
               ),
             ],
