@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_quill/flutter_quill.dart';
 
 class EventEditScreen extends StatefulWidget {
   final String initialText;
@@ -10,17 +11,23 @@ class EventEditScreen extends StatefulWidget {
 }
 
 class _EventEditScreenState extends State<EventEditScreen> {
-  late TextEditingController _controller;
+  late QuillController _controller;
+  final TextEditingController _titleController = TextEditingController(text: "Event Note");
 
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: widget.initialText);
+    // 1. FIXED: Initializing document without 'Delta' class to avoid errors
+    _controller = QuillController(
+      document: Document()..insert(0, widget.initialText + '\n'),
+      selection: const TextSelection.collapsed(offset: 0),
+    );
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _titleController.dispose();
     super.dispose();
   }
 
@@ -37,8 +44,9 @@ class _EventEditScreenState extends State<EventEditScreen> {
         actions: [
           TextButton(
             onPressed: () {
-              // Save logic here
-              Navigator.pop(context);
+              // Return the edited text as plain text
+              String editedText = _controller.document.toPlainText();
+              Navigator.pop(context, editedText);
             },
             child: const Text(
               'Save',
@@ -47,45 +55,48 @@ class _EventEditScreenState extends State<EventEditScreen> {
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Column(
-          children: [
-            TextField(
-              controller: _controller,
-              maxLines: null,
-              decoration: const InputDecoration(hintText: 'Page Title', border: InputBorder.none),
-              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: TextField(
+              controller: _titleController,
+              decoration: const InputDecoration(
+                  hintText: 'Page Title',
+                  border: InputBorder.none
+              ),
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: TextField(
+          ),
+
+          const Divider(height: 1),
+
+          // 2. FIXED: Updated Toolbar Config
+          QuillSimpleToolbar(
+            controller: _controller,
+            config: const QuillSimpleToolbarConfig(
+              showFontFamily: false,
+              showFontSize: false,
+              showSearchButton: false,
+              showInlineCode: false,
+            ),
+          ),
+
+          const Divider(height: 1),
+
+          // 3. FIXED: Updated Editor Config
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: QuillEditor.basic(
                 controller: _controller,
-                maxLines: null,
-                decoration: const InputDecoration(
-                  hintText: 'Write your note here…',
-                  border: InputBorder.none,
+                config: const QuillEditorConfig(
+                  placeholder: 'Write your details here...',
                 ),
-                style: const TextStyle(fontSize: 16),
               ),
             ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: Container(
-        color: Colors.grey.shade100,
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: const [
-            Icon(Icons.format_bold, size: 28),
-            Icon(Icons.format_italic, size: 28),
-            Icon(Icons.format_underline, size: 28),
-            Icon(Icons.format_align_left, size: 28),
-            Icon(Icons.format_align_center, size: 28),
-            Icon(Icons.format_align_right, size: 28),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

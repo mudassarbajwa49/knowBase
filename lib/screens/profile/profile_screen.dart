@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'edit_profile_screen.dart';
 import 'help_screen.dart';
+import '../auth/login_screen.dart'; // 1. Import Login Screen
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({Key? key}) : super(key: key);
@@ -9,7 +10,6 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // AppBar with back arrow (if needed) and Help button
       appBar: AppBar(
         backgroundColor: blue,
         elevation: 0,
@@ -36,23 +36,25 @@ class ProfileScreen extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
         children: [
           const SizedBox(height: 16),
-          Center(
+          const Center( // Added const for optimization
             child: CircleAvatar(
               radius: 50,
+              // Ensure this image exists in your assets, otherwise use a network image or icon for testing
               backgroundImage: AssetImage('assets/images/profile_picture.png'),
             ),
           ),
           const SizedBox(height: 8),
-          Center(child: const Text('Change Picture', style: TextStyle(fontSize: 16))),
+          const Center(child: Text('Change Picture', style: TextStyle(fontSize: 16))),
           const SizedBox(height: 24),
-          // Fields: Username, Email, Phone Number
+
           _buildTextField(label: 'Username', value: 'Mudassir'),
           const SizedBox(height: 16),
           _buildTextField(label: "Email I’d", value: 'mudassir@gmail.com'),
           const SizedBox(height: 16),
           _buildTextField(label: 'Phone Number', value: '03079049649'),
           const SizedBox(height: 32),
-          // Buttons: Update, Logout
+
+          // Update Button
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
@@ -71,11 +73,18 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+
+          // Logout Button
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
               onPressed: () {
-                // handle logout logic
+                // 2. Logout Logic
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      (route) => false, // This removes all previous screens from the stack
+                );
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: blue,
@@ -97,7 +106,8 @@ class ProfileScreen extends StatelessWidget {
         Text(label, style: const TextStyle(fontSize: 14, color: Colors.black54)),
         const SizedBox(height: 4),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          width: double.infinity, // Ensure full width
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12), // Added vertical padding
           decoration: BoxDecoration(
             border: Border.all(color: Colors.grey.shade300),
             borderRadius: BorderRadius.circular(8),
