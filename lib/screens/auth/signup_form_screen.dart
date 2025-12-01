@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/firebase_auth_service.dart';
 import '../../services/analytics_service.dart';
+import '../notes/home_notes_screen.dart';
 import 'login_screen.dart';
 
 class SignUpFormScreen extends StatefulWidget {
@@ -73,20 +74,34 @@ class _SignUpFormScreenState extends State<SignUpFormScreen> {
       // Log analytics event
       await _analyticsService.logSignUp(signUpMethod: 'email');
 
-      // Navigation is handled by AuthWrapper
+      // Navigate to home screen (user is auto-logged in after signup)
       if (mounted) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const HomeNotesScreen()),
+          (route) => false,  // Remove all previous routes
+        );
+        
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Account created successfully!'),
             backgroundColor: Colors.green,
+            duration: Duration(seconds: 1),
           ),
         );
       }
     } catch (e) {
-      setState(() {
-        _errorMessage = e.toString().replaceAll('Exception: ', '');
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.toString().replaceAll('Exception: ', '');
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 

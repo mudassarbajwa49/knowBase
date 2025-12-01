@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../services/firestore_service.dart';
 import '../../services/firebase_auth_service.dart';
+import '../edit_note_screen.dart';
+import '../view_note_screen.dart';
 
 class AllNotesView extends StatelessWidget {
   const AllNotesView({Key? key}) : super(key: key);
@@ -34,10 +36,11 @@ class AllNotesView extends StatelessWidget {
 
         final allNotes = snapshot.data ?? [];
         
-        // Filter notes by current user and not deleted
+        // Filter notes by current user, not deleted, not hidden
         final userNotes = allNotes.where((note) {
           return note['userId'] == userId && 
-                 (note['isDeleted'] == false || note['isDeleted'] == null);
+                 (note['isDeleted'] == false || note['isDeleted'] == null) &&
+                 (note['isHidden'] == false || note['isHidden'] == null);
         }).toList();
 
         if (userNotes.isEmpty) {
@@ -70,28 +73,70 @@ class AllNotesView extends StatelessWidget {
             final formattedDate = createdAt != null
                 ? '${createdAt.day}/${createdAt.month}/${createdAt.year}'
                 : 'Unknown date';
+            final isFavourite = note['isFavourite'] == true;
 
             return _NoteCard(
               title: note['title'] ?? 'Untitled',
               description: formattedDate,
+              isFavourite: isFavourite,
               onTap: () {
-                // TODO: Navigate to edit note screen
+                // Tap to VIEW note (read-only)
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ViewNoteScreen(note: note),
+                  ),
+                );
               },
-              onDelete: () async {
-                // Mark as deleted instead of actually deleting
-                try {
-                  await firestoreService.updateDocument(
-                    collectionPath: 'notes',
-                    documentId: note['id'],
-                    data: {'isDeleted': true},
-                  );
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Note moved to trash')),
-                  );
-                } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error: $e')),
-                  );
+              onEdit: () {
+                // Edit button to EDIT note
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => EditNoteScreen(note: note),
+                  ),
+                );
+              },
+              onMenuAction: (action) async {
+                switch (action) {
+                  case 'delete':
+                    await firestoreService.updateDocument(
+                      collectionPath: 'notes',
+                      documentId: note['id'],
+                      data: {'isDeleted': true},
+                    );
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Note moved to trash')),
+                    );
+                    break;
+                  
+                  case 'favourite':
+                    await firestoreService.updateDocument(
+                      collectionPath: 'notes',
+                      documentId: note['id'],
+                      data: {'isFavourite': !isFavourite},
+                    );
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          isFavourite 
+                            ? 'Removed from favourites' 
+                            : 'Added to favourites'
+                        ),
+                      ),
+                    );
+                    break;
+                  
+                  case 'hide':
+                    await firestoreService.updateDocument(
+                      collectionPath: 'notes',
+                      documentId: note['id'],
+                      data: {'isHidden': true},
+                    );
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Note hidden')),
+                    );
+                    break;
                 }
               },
             );
@@ -105,14 +150,18 @@ class AllNotesView extends StatelessWidget {
 class _NoteCard extends StatelessWidget {
   final String title;
   final String description;
+  final bool isFavourite;
   final VoidCallback onTap;
-  final VoidCallback onDelete;
+  final VoidCallback onEdit;
+  final Function(String) onMenuAction;
 
   const _NoteCard({
     required this.title,
     required this.description,
+    required this.isFavourite,
     required this.onTap,
-    required this.onDelete,
+    required this.onEdit,
+    required this.onMenuAction,
   });
 
   @override
@@ -124,8 +173,11 @@ class _NoteCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: ListTile(
-        onTap: onTap,
-        contentPadding: const EdgeInsets.all(16),
+        onTap: onTap,  // Tap to view note
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: isFavourite 
+          ? const Icon(Icons.star, color: Colors.amber, size: 28)
+          : const Icon(Icons.note, color: Color(0xFF007AFF), size: 28),
         title: Text(
           title,
           style: const TextStyle(
@@ -142,9 +194,54 @@ class _NoteCard extends StatelessWidget {
             ),
           ),
         ),
-        trailing: IconButton(
-          icon: const Icon(Icons.delete_outline, color: Colors.red),
-          onPressed: onDelete,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.edit, color: Color(0xFF007AFF), size: 20),
+              onPressed: onEdit,
+              tooltip: 'Edit note',
+            ),
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert),
+              onSelected: onMenuAction,
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'favourite',
+                  child: Row(
+                    children: [
+                      Icon(
+                        isFavourite ? Icons.star_border : Icons.star,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(isFavourite ? 'Remove from Favourites' : 'Add to Favourites'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'hide',
+                  child: Row(
+                    children: [
+                      Icon(Icons.visibility_off, size: 20),
+                      SizedBox(width: 12),
+                      Text('Hide Note'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'delete',
+                  child: Row(
+                    children: [
+                      Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                      SizedBox(width: 12),
+                      Text('Move to Trash', style: TextStyle(color: Colors.red)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

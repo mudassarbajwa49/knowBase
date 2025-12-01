@@ -57,6 +57,18 @@ dependencies:
   # Firebase Analytics - Usage tracking
   firebase_analytics: ^11.3.7
 
+  # Shared Preferences - For storing PIN
+  shared_preferences: ^2.2.2
+
+  # Image Picker - For selecting images from gallery/camera
+  image_picker: ^1.0.7
+  
+  # Permission Handler - For managing permissions
+  permission_handler: ^11.3.0
+
+  # Crypto - For PIN hashing and encryption
+  crypto: ^3.0.3
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

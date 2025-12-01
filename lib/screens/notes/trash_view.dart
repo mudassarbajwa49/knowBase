@@ -1,39 +1,165 @@
 import 'package:flutter/material.dart';
+import '../../services/firestore_service.dart';
+import '../../services/firebase_auth_service.dart';
 
 class TrashView extends StatelessWidget {
   const TrashView({Key? key}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      children: const [
-        _NoteCard(title: 'Deleted Draft', description: 'No longer needed.'),
-        _NoteCard(title: 'Old To-Do', description: 'Outdated task list.'),
-      ],
+    final FirestoreService firestoreService = FirestoreService();
+    final FirebaseAuthService authService = FirebaseAuthService();
+    final userId = authService.currentUser?.uid;
+
+    if (userId == null) {
+      return const Center(child: Text('Please login to view notes'));
+    }
+
+    return StreamBuilder<List<Map<String, dynamic>>>(
+      stream: firestoreService.streamCollection(
+        collectionPath: 'notes',
+        orderByField: 'updatedAt',
+        descending: true,
+      ),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final allNotes = snapshot.data ?? [];
+        
+        // Filter for deleted notes
+        final trashedNotes = allNotes.where((note) {
+          return note['userId'] == userId &&
+                 note['isDeleted'] == true;
+        }).toList();
+
+        if (trashedNotes.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: const [
+                Icon(Icons.delete_outline, size: 64, color: Colors.grey),
+                SizedBox(height: 16),
+                Text(
+                  'Trash is empty',
+                  style: TextStyle(fontSize: 18, color: Colors.grey),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return ListView.builder(
+          padding: const EdgeInsets.all(16),
+          itemCount: trashedNotes.length,
+          itemBuilder: (context, index) {
+            final note = trashedNotes[index];
+            final updatedAt = DateTime.tryParse(note['updatedAt'] ?? '');
+            final formattedDate = updatedAt != null
+                ? '${updatedAt.day}/${updatedAt.month}/${updatedAt.year}'
+                : 'Unknown date';
+
+            return _TrashNoteCard(
+              title: note['title'] ?? 'Untitled',
+              description: 'Deleted on $formattedDate',
+              onRestore: () async {
+                await firestoreService.updateDocument(
+                  collectionPath: 'notes',
+                  documentId: note['id'],
+                  data: {'isDeleted': false},
+                );
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Note restored')),
+                );
+              },
+              onPermanentDelete: () async {
+                // Show confirmation dialog
+                final confirm = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Delete Permanently'),
+                    content: const Text('This note will be deleted permanently. This action cannot be undone.'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        style: TextButton.styleFrom(foregroundColor: Colors.red),
+                        child: const Text('Delete'),
+                      ),
+                    ],
+                  ),
+                );
+
+                if (confirm == true) {
+                  await firestoreService.deleteDocument(
+                    collectionPath: 'notes',
+                    documentId: note['id'],
+                  );
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Note permanently deleted')),
+                  );
+                }
+              },
+            );
+          },
+        );
+      },
     );
   }
 }
 
-class _NoteCard extends StatelessWidget {
+class _TrashNoteCard extends StatelessWidget {
   final String title;
   final String description;
+  final VoidCallback onRestore;
+  final VoidCallback onPermanentDelete;
 
-  const _NoteCard({required this.title, required this.description});
+  const _TrashNoteCard({
+    required this.title,
+    required this.description,
+    required this.onRestore,
+    required this.onPermanentDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFF007AFF)),
+        border: Border.all(color: Colors.red.shade200),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        Text(description, style: const TextStyle(color: Colors.black54)),
-      ]),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: const Icon(Icons.delete_outline, color: Colors.red, size: 28),
+        title: Text(
+          title,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(description, style: const TextStyle(color: Colors.black54)),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              icon: const Icon(Icons.restore, color: Colors.blue),
+              onPressed: onRestore,
+              tooltip: 'Restore',
+            ),
+            IconButton(
+              icon: const Icon(Icons.delete_forever, color: Colors.red),
+              onPressed: onPermanentDelete,
+              tooltip: 'Delete permanently',
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

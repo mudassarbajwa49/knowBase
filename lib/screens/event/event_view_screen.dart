@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'event_detail_screen.dart';
-import 'event_edit_screen.dart'; // Make sure this file has the Quill Editor code I gave you
-
-// Correct imports based on your folder structure
+import '../../services/firestore_service.dart';
+import '../../services/firebase_auth_service.dart';
 import '../notes/home_notes_screen.dart';
 import '../../search_screen.dart';
 import '../create_note_screen.dart';
+import '../edit_note_screen.dart';
+import '../view_note_screen.dart';
 
 class EventViewScreen extends StatefulWidget {
   const EventViewScreen({Key? key}) : super(key: key);
@@ -16,31 +16,8 @@ class EventViewScreen extends StatefulWidget {
 
 class _EventViewScreenState extends State<EventViewScreen> {
   DateTime _selectedDate = DateTime.now();
-
-  // State to track if the dummy text area is selected
-  bool _isTextSelected = false;
-
-  // 1. Removed 'final' so we can update this text after editing
-  String _dummyContent =
-      "This is dummy text for the selected date.\n\n"
-      "No events are scheduled for this day yet. "
-      "You can select this text and click the edit button to add your own notes.";
-
-  // 2. Removed 'final' to allow updates to the list
-  Map<String, List<Map<String, String>>> _eventsByDate = {
-    '2025-11-12': [
-      {
-        'title': 'Product Management',
-        'description': 'Review of previous action items.\nProduct development update.',
-      },
-    ],
-  };
-
-  // Helper to get events for selected date
-  List<Map<String, String>> get _todayEvents {
-    final key = "${_selectedDate.year.toString().padLeft(4, '0')}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}";
-    return _eventsByDate[key] ?? [];
-  }
+  final FirestoreService _firestoreService = FirestoreService();
+  final FirebaseAuthService _authService = FirebaseAuthService();
 
   Future<void> _selectDate(BuildContext context) async {
     const Color blue = Color(0xFF007AFF);
@@ -61,19 +38,27 @@ class _EventViewScreenState extends State<EventViewScreen> {
     if (picked != null && picked != _selectedDate) {
       setState(() {
         _selectedDate = picked;
-        _isTextSelected = false; // Reset selection when date changes
       });
     }
+  }
+
+  String _formatDate(DateTime date) {
+    return "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
   }
 
   @override
   Widget build(BuildContext context) {
     const Color blue = Color(0xFF007AFF);
+    final userId = _authService.currentUser?.uid;
+
+    if (userId == null) {
+      return Scaffold(
+        body: const Center(child: Text('Please login to view events')),
+      );
+    }
 
     return Scaffold(
       backgroundColor: Colors.white,
-
-      // -------------------- APP BAR --------------------
       appBar: AppBar(
         title: const Text(
           'Events',
@@ -90,196 +75,193 @@ class _EventViewScreenState extends State<EventViewScreen> {
         ],
       ),
 
-      // -------------------- BODY --------------------
       body: SafeArea(
         child: Column(
           children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                children: [
-                  // Search Bar
-                  TextField(
-                    decoration: InputDecoration(
-                      hintText: 'Search for notes',
-                      prefixIcon: const Icon(Icons.search),
-                      filled: true,
-                      fillColor: Colors.grey.shade100,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
+            // Date Selector (Horizontal Scroll)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: SizedBox(
+                height: 90,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: 14,
+                  itemBuilder: (context, index) {
+                    final date = DateTime.now().add(Duration(days: index - 3));
+                    final bool isSelected =
+                        date.year == _selectedDate.year &&
+                            date.month == _selectedDate.month &&
+                            date.day == _selectedDate.day;
 
-                  const SizedBox(height: 16),
-
-                  // Date Selector (Horizontal Scroll)
-                  SizedBox(
-                    height: 90,
-                    child: ListView.builder(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: 14,
-                      itemBuilder: (context, index) {
-                        final date = DateTime.now().add(Duration(days: index - 3));
-                        final bool isSelected =
-                            date.year == _selectedDate.year &&
-                                date.month == _selectedDate.month &&
-                                date.day == _selectedDate.day;
-
-                        return GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              _selectedDate = date;
-                              _isTextSelected = false; // Reset selection
-                            });
-                          },
-                          child: Container(
-                            margin: const EdgeInsets.only(right: 8),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: isSelected ? blue : Colors.white,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: isSelected ? blue : Colors.grey.shade300,
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _selectedDate = date;
+                        });
+                      },
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: isSelected ? blue : Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isSelected ? blue : Colors.grey.shade300,
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              _weekdayAbbr(date.weekday),
+                              style: TextStyle(
+                                color: isSelected ? Colors.white : Colors.black54,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  _weekdayAbbr(date.weekday),
-                                  style: TextStyle(
-                                    color: isSelected ? Colors.white : Colors.black54,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${date.day}',
-                                  style: TextStyle(
-                                    color: isSelected ? Colors.white : Colors.black87,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                              ],
+                            const SizedBox(height: 4),
+                            Text(
+                              '${date.day}',
+                              style: TextStyle(
+                                color: isSelected ? Colors.white : Colors.black87,
+                                fontSize: 16,
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // -------------------------------------------------
-                  // THE DUMMY TEXT AREA (SELECTABLE)
-                  // -------------------------------------------------
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        // Toggle selection
-                        _isTextSelected = !_isTextSelected;
-                      });
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: _isTextSelected
-                            ? blue.withOpacity(0.05)
-                            : Colors.grey.shade50,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: _isTextSelected ? blue : Colors.grey.shade200,
-                          width: _isTextSelected ? 2 : 1,
+                          ],
                         ),
                       ),
+                    );
+                  },
+                ),
+              ),
+            ),
+
+            const Divider(),
+
+            // Notes for Selected Date
+            Expanded(
+              child: StreamBuilder<List<Map<String, dynamic>>>(
+                stream: _firestoreService.streamCollection(
+                  collectionPath: 'notes',
+                  orderByField: 'createdAt',
+                  descending: true,
+                ),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  final allNotes = snapshot.data ?? [];
+                  
+                  // Filter notes for selected date
+                  final selectedDateStr = _formatDate(_selectedDate);
+                  final dateNotes = allNotes.where((note) {
+                    final noteDate = note['selectedDate'] as String?;
+                    if (noteDate == null) return false;
+                    
+                    final parsedNoteDate = DateTime.tryParse(noteDate);
+                    if (parsedNoteDate == null) return false;
+                    
+                    final noteDateStr = _formatDate(parsedNoteDate);
+                    
+                    return note['userId'] == userId &&
+                           noteDateStr == selectedDateStr &&
+                           (note['isDeleted'] == false || note['isDeleted'] == null) &&
+                           (note['isHidden'] == false || note['isHidden'] == null);
+                  }).toList();
+
+                  if (dateNotes.isEmpty) {
+                    return Center(
                       child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
-                              Icons.edit_note,
-                              size: 40,
-                              color: _isTextSelected ? blue : Colors.grey
-                          ),
-                          const SizedBox(height: 12),
+                          Icon(Icons.event_note, size: 64, color: Colors.grey.shade300),
+                          const SizedBox(height: 16),
                           Text(
-                            // Show real event description OR dummy content
-                            _todayEvents.isNotEmpty
-                                ? _todayEvents.first['description']!
-                                : _dummyContent,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 16,
-                              height: 1.5,
-                              color: _isTextSelected ? blue : Colors.black54,
-                            ),
+                            'No notes for ${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}',
+                            style: const TextStyle(fontSize: 18, color: Colors.grey),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Create a note with this date to see it here',
+                            style: TextStyle(fontSize: 14, color: Colors.grey),
                           ),
                         ],
                       ),
-                    ),
-                  ),
+                    );
+                  }
 
-                  const SizedBox(height: 80),
-                ],
+                  return ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: dateNotes.length,
+                    itemBuilder: (context, index) {
+                      final note = dateNotes[index];
+                      final isFavourite = note['isFavourite'] == true;
+
+                      return Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: blue),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: ListTile(
+                      onTap: () {
+                        // Tap to VIEW note
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => ViewNoteScreen(note: note),
+                          ),
+                        );
+                      },
+                      contentPadding: const EdgeInsets.all(16),
+                      leading: isFavourite
+                          ? const Icon(Icons.star, color: Colors.amber, size: 28)
+                          : const Icon(Icons.event_note, color: blue, size: 28),
+                      title: Text(
+                        note['title'] ?? 'Untitled',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          'Tap to view',
+                          style: TextStyle(color: Colors.grey.shade600),
+                        ),
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.edit, color: blue, size: 20),
+                            onPressed: () {
+                              // Edit button to EDIT note
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => EditNoteScreen(note: note),
+                                ),
+                              );
+                            },
+                            tooltip: 'Edit note',
+                          ),
+                          const Icon(Icons.arrow_forward_ios, size: 16),
+                        ],
+                      ),
+                    ),
+                  );
+                    },
+                  );
+                },
               ),
             ),
           ],
         ),
       ),
 
-      // -------------------- EDIT BUTTON --------------------
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: blue,
-        onPressed: () async { // 3. Added async here
-          if (_isTextSelected) {
-            // Determine what text to send to the editor
-            String textToEdit = _todayEvents.isNotEmpty
-                ? _todayEvents.first['description']!
-                : _dummyContent;
-
-            // 4. Wait for the result from the editor
-            final result = await Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => EventEditScreen(initialText: textToEdit),
-              ),
-            );
-
-            // 5. Update the screen with the new text
-            if (result != null && result is String) {
-              setState(() {
-                if (_todayEvents.isNotEmpty) {
-                  // Update the specific event
-                  _todayEvents.first['description'] = result;
-                } else {
-                  // Update the dummy content
-                  _dummyContent = result;
-                }
-
-                // Show a success message
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text("Note updated successfully!"),
-                    duration: Duration(milliseconds: 800),
-                  ),
-                );
-              });
-            }
-          } else {
-            // Show prompt if nothing selected
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text("Please tap the text area to select it first"),
-                duration: Duration(seconds: 1),
-              ),
-            );
-          }
-        },
-        child: const Icon(Icons.edit, color: Colors.white),
-      ),
-
-      // -------------------- BOTTOM NAVIGATION --------------------
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         currentIndex: 1,
@@ -287,11 +269,20 @@ class _EventViewScreenState extends State<EventViewScreen> {
         unselectedItemColor: Colors.grey,
         onTap: (index) {
           if (index == 0) {
-            Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const HomeNotesScreen()));
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const HomeNotesScreen()),
+            );
           } else if (index == 2) {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const SearchScreen()));
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SearchScreen()),
+            );
           } else if (index == 3) {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const CreateNoteScreen()));
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const CreateNoteScreen()),
+            );
           }
         },
         items: const [

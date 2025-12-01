@@ -3,6 +3,7 @@ import '../../services/firebase_auth_service.dart';
 import '../../services/analytics_service.dart';
 import '../notes/home_notes_screen.dart';
 import 'signup_form_screen.dart';
+import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -57,21 +58,34 @@ class _LoginScreenState extends State<LoginScreen> {
       // Log analytics event
       await _analyticsService.logLogin(loginMethod: 'email');
 
-      // Navigation is handled by AuthWrapper
-      // Just show success feedback
+      // Navigate to home screen
       if (mounted) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const HomeNotesScreen()),
+          (route) => false,  // Remove all previous routes
+        );
+        
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Login successful!'),
             backgroundColor: Colors.green,
+            duration: Duration(seconds: 1),
           ),
         );
       }
     } catch (e) {
-      setState(() {
-        _errorMessage = e.toString().replaceAll('Exception: ', '');
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _errorMessage = e.toString().replaceAll('Exception: ', '');
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -170,7 +184,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: _isLoading ? null : () {
-                      // TODO: Add Forgot Password navigation
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
+                      );
                     },
                     child: const Text(
                       "Forgot password?",
