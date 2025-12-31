@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'onboarding_screen_3.dart'; // ✅ Import the next screen
+import 'onboarding_screen_3.dart';
+import 'auth/signup_choice_screen.dart';
 
 class OnboardingScreen2 extends StatelessWidget {
   @override
@@ -30,7 +31,10 @@ class OnboardingScreen2 extends StatelessWidget {
                   ),
                   TextButton(
                     onPressed: () {
-                      // TODO: Skip to home or login
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(builder: (_) => SignupChoiceScreen()),
+                      );
                     },
                     child: const Text(
                       'Skip',

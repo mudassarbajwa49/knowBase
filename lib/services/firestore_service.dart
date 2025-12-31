@@ -151,9 +151,17 @@ class FirestoreService {
     String? orderByField,
     bool descending = false,
     int? limit,
+    Map<String, dynamic>? whereConditions,
   }) {
     try {
       Query query = _firestore.collection(collectionPath);
+
+      // Apply where conditions
+      if (whereConditions != null) {
+        whereConditions.forEach((field, value) {
+          query = query.where(field, isEqualTo: value);
+        });
+      }
 
       if (orderByField != null) {
         query = query.orderBy(orderByField, descending: descending);

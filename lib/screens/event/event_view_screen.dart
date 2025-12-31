@@ -18,6 +18,15 @@ class _EventViewScreenState extends State<EventViewScreen> {
   DateTime _selectedDate = DateTime.now();
   final FirestoreService _firestoreService = FirestoreService();
   final FirebaseAuthService _authService = FirebaseAuthService();
+  // Start in the middle of the list (index 5000) to allow scrolling both ways
+  // 68.0 is the estimated width of each item (60 width + 8 margin)
+  final ScrollController _scrollController = ScrollController(initialScrollOffset: 5000 * 68.0);
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   Future<void> _selectDate(BuildContext context) async {
     const Color blue = Color(0xFF007AFF);
@@ -39,6 +48,31 @@ class _EventViewScreenState extends State<EventViewScreen> {
       setState(() {
         _selectedDate = picked;
       });
+
+      // Scroll to the selected date
+      // We use the same anchor (DateTime.now()) as the ListView builder
+      final now = DateTime.now();
+      
+      // Calculate difference in days to find the index
+      // Normalize to midnight to avoid time discrepancies
+      final todayMidnight = DateTime(now.year, now.month, now.day);
+      final pickedMidnight = DateTime(picked.year, picked.month, picked.day);
+      final dayDiff = pickedMidnight.difference(todayMidnight).inDays;
+      
+      // Calculate target index (center is 5000)
+      final targetIndex = 5000 + dayDiff;
+      
+      // Calculate offset to center the item
+      // Item width is 60 + 8 margin = 68.0
+      final screenWidth = MediaQuery.of(context).size.width;
+      final itemWidth = 68.0;
+      final offset = (targetIndex * itemWidth) - (screenWidth / 2) + (itemWidth / 2);
+
+      _scrollController.animateTo(
+        offset,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      );
     }
   }
 
@@ -78,62 +112,119 @@ class _EventViewScreenState extends State<EventViewScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Date Selector (Horizontal Scroll)
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: SizedBox(
-                height: 90,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: 14,
-                  itemBuilder: (context, index) {
-                    final date = DateTime.now().add(Duration(days: index - 3));
-                    final bool isSelected =
-                        date.year == _selectedDate.year &&
-                            date.month == _selectedDate.month &&
-                            date.day == _selectedDate.day;
-
-                    return GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          _selectedDate = date;
-                        });
-                      },
-                      child: Container(
-                        margin: const EdgeInsets.only(right: 8),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: isSelected ? blue : Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: isSelected ? blue : Colors.grey.shade300,
-                          ),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              _weekdayAbbr(date.weekday),
-                              style: TextStyle(
-                                color: isSelected ? Colors.white : Colors.black54,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${date.day}',
-                              style: TextStyle(
-                                color: isSelected ? Colors.white : Colors.black87,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
+            // Date Selector (Horizontal Scroll) with Note Indicators
+            StreamBuilder<List<Map<String, dynamic>>>(
+              stream: _firestoreService.streamCollection(
+                collectionPath: 'notes',
+                whereConditions: {'userId': userId},
               ),
+              builder: (context, notesSnapshot) {
+                final allNotes = notesSnapshot.data ?? [];
+                
+                // Get set of dates that have notes
+                final datesWithNotes = <String>{};
+                for (var note in allNotes) {
+                  final noteDate = note['selectedDate'] as String?;
+                  if (noteDate != null) {
+                    final parsedDate = DateTime.tryParse(noteDate);
+                    if (parsedDate != null &&
+                        (note['isDeleted'] == false || note['isDeleted'] == null) &&
+                        (note['isHidden'] == false || note['isHidden'] == null)) {
+                      datesWithNotes.add(_formatDate(parsedDate));
+                    }
+                  }
+                }
+
+                return Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: SizedBox(
+                    height: 100, // Increased height for month
+                    child: ListView.builder(
+                      controller: _scrollController,
+                      scrollDirection: Axis.horizontal,
+                      itemCount: 10000, // Large number to simulate infinite scroll
+                      itemBuilder: (context, index) {
+                        // index 5000 is "today"
+                        final date = DateTime.now().add(Duration(days: index - 5000));
+                        final bool isSelected =
+                            date.year == _selectedDate.year &&
+                                date.month == _selectedDate.month &&
+                                date.day == _selectedDate.day;
+                        final bool hasNotes = datesWithNotes.contains(_formatDate(date));
+
+                        return GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _selectedDate = date;
+                            });
+                          },
+                          child: Container(
+                            width: 60,
+                            margin: const EdgeInsets.only(right: 8),
+                            decoration: BoxDecoration(
+                              color: isSelected ? blue : Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isSelected ? blue : Colors.grey.shade300,
+                              ),
+                            ),
+                            child: Stack(
+                              children: [
+                                Center(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        _monthAbbr(date.month),
+                                        style: TextStyle(
+                                          color: isSelected ? Colors.white70 : Colors.black45,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        _weekdayAbbr(date.weekday),
+                                        style: TextStyle(
+                                          color: isSelected ? Colors.white : Colors.black54,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        '${date.day}',
+                                        style: TextStyle(
+                                          color: isSelected ? Colors.white : Colors.black87,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (hasNotes)
+                                  Positioned(
+                                    top: 8,
+                                    right: 8,
+                                    child: Container(
+                                      width: 6,
+                                      height: 6,
+                                      decoration: BoxDecoration(
+                                        color: isSelected ? Colors.white : blue,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                );
+              },
             ),
 
             const Divider(),
@@ -145,6 +236,7 @@ class _EventViewScreenState extends State<EventViewScreen> {
                   collectionPath: 'notes',
                   orderByField: 'createdAt',
                   descending: true,
+                  whereConditions: {'userId': userId},
                 ),
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
@@ -164,8 +256,7 @@ class _EventViewScreenState extends State<EventViewScreen> {
                     
                     final noteDateStr = _formatDate(parsedNoteDate);
                     
-                    return note['userId'] == userId &&
-                           noteDateStr == selectedDateStr &&
+                    return noteDateStr == selectedDateStr &&
                            (note['isDeleted'] == false || note['isDeleted'] == null) &&
                            (note['isHidden'] == false || note['isHidden'] == null);
                   }).toList();
@@ -298,5 +389,10 @@ class _EventViewScreenState extends State<EventViewScreen> {
   String _weekdayAbbr(int weekday) {
     const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     return names[weekday - 1];
+  }
+
+  String _monthAbbr(int month) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return months[month - 1];
   }
 }

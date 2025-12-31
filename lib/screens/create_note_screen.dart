@@ -47,7 +47,7 @@ class _CreateNoteScreenState extends State<CreateNoteScreen> {
       final contentJson = jsonEncode(_contentController.document.toDelta().toJson());
 
       // Save to Firestore
-      final noteId = await _firestoreService.addDocument(
+      await _firestoreService.addDocument(
         collectionPath: 'notes',
         data: {
           'userId': userId,

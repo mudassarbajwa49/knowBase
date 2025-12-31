@@ -5,6 +5,8 @@ import '../notes/home_notes_screen.dart';
 import 'signup_form_screen.dart';
 import 'forgot_password_screen.dart';
 
+import '../../utils/responsive_utils.dart';
+import '../../utils/page_transitions.dart';
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -55,6 +57,65 @@ class _LoginScreenState extends State<LoginScreen> {
         password: password,
       );
 
+      // Reload user to get latest email verification status
+      await _authService.reloadUser();
+
+      // Check if email is verified
+      if (!_authService.isEmailVerified) {
+        // Sign out the user if email is not verified
+        await _authService.signOut();
+        
+        if (mounted) {
+          setState(() {
+            _errorMessage = 'Please verify your email address before logging in. Check your inbox for the verification link.';
+            _isLoading = false;
+          });
+          
+          // Show option to resend verification email
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Email not verified. Would you like to resend the verification email?'),
+              backgroundColor: Colors.orange,
+              duration: const Duration(seconds: 5),
+              action: SnackBarAction(
+                label: 'Resend',
+                textColor: Colors.white,
+                onPressed: () async {
+                  // Re-sign in temporarily to resend email
+                  try {
+                    await _authService.signInWithEmailAndPassword(
+                      email: email,
+                      password: password,
+                    );
+                    await _authService.resendVerificationEmail();
+                    await _authService.signOut();
+                    
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Verification email sent! Please check your inbox.'),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Failed to resend email: ${e.toString().replaceAll('Exception: ', '')}'),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                    }
+                  }
+                },
+              ),
+            ),
+          );
+        }
+        return;
+      }
+
       // Log analytics event
       await _analyticsService.logLogin(loginMethod: 'email');
 
@@ -62,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         Navigator.pushAndRemoveUntil(
           context,
-          MaterialPageRoute(builder: (_) => const HomeNotesScreen()),
+          FadeSlidePageRoute(page: const HomeNotesScreen()),
           (route) => false,  // Remove all previous routes
         );
         
@@ -102,25 +163,25 @@ class _LoginScreenState extends State<LoginScreen> {
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32),
+          padding: EdgeInsets.symmetric(horizontal: AppSizes.paddingM(context), vertical: AppSizes.paddingS(context)),
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   "Hi, Welcome! 👋",
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: AppSizes.fontM(context), fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 32),
 
                 // Show error message if any
                 if (_errorMessage != null)
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: EdgeInsets.all(AppSizes.paddingM(context)),
                     margin: const EdgeInsets.only(bottom: 16),
                     decoration: BoxDecoration(
                       color: Colors.red.shade50,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppSizes.radiusL(context)),
                       border: Border.all(color: Colors.red.shade200),
                     ),
                     child: Row(
@@ -137,9 +198,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
 
-                const Text(
+                Text(
                   "Email",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                  style: TextStyle(fontSize: AppSizes.fontM(context), fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 8),
                 TextField(
@@ -148,20 +209,20 @@ class _LoginScreenState extends State<LoginScreen> {
                   enabled: !_isLoading,
                   decoration: InputDecoration(
                     hintText: "Enter your email",
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                    contentPadding: EdgeInsets.symmetric(horizontal: AppSizes.paddingM(context), vertical: AppSizes.paddingS(context)),
                     filled: true,
                     fillColor: Colors.grey.shade100,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppSizes.radiusL(context)),
                       borderSide: BorderSide.none,
                     ),
                   ),
                 ),
 
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   "Password",
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                  style: TextStyle(fontSize: AppSizes.fontM(context), fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 8),
                 TextField(
@@ -170,11 +231,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   enabled: !_isLoading,
                   decoration: InputDecoration(
                     hintText: "Enter your password",
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                    contentPadding: EdgeInsets.symmetric(horizontal: AppSizes.paddingM(context), vertical: AppSizes.paddingS(context)),
                     filled: true,
                     fillColor: Colors.grey.shade100,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppSizes.radiusL(context)),
                       borderSide: BorderSide.none,
                     ),
                   ),
@@ -186,7 +247,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     onPressed: _isLoading ? null : () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
+                        FadeSlidePageRoute(page: const ForgotPasswordScreen()),
                       );
                     },
                     child: const Text(
@@ -206,7 +267,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       backgroundColor: const Color(0xFF007AFF),
                       padding: const EdgeInsets.symmetric(vertical: 18),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(AppSizes.radiusL(context)),
                       ),
                     ),
                     child: _isLoading
@@ -218,9 +279,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                             ),
                           )
-                        : const Text(
+                        : Text(
                             'Log In',
-                            style: TextStyle(fontSize: 16, color: Colors.white),
+                            style: TextStyle(fontSize: AppSizes.fontM(context), color: Colors.white),
                           ),
                   ),
                 ),
@@ -234,7 +295,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       onPressed: _isLoading ? null : () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => SignUpFormScreen()),
+                          FadeSlidePageRoute(page: SignUpFormScreen()),
                         );
                       },
                       child: const Text(

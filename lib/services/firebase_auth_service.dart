@@ -140,4 +140,47 @@ class FirebaseAuthService {
       throw Exception('An unexpected error occurred: $e');
     }
   }
+
+  /// Send email verification to the current user
+  Future<void> sendEmailVerification() async {
+    try {
+      final user = currentUser;
+      if (user == null) {
+        throw Exception('No user is currently signed in.');
+      }
+      
+      if (user.emailVerified) {
+        throw Exception('Email is already verified.');
+      }
+      
+      await user.sendEmailVerification();
+    } on FirebaseAuthException catch (e) {
+      throw Exception('Failed to send verification email: ${e.message}');
+    } catch (e) {
+      throw Exception('An unexpected error occurred: $e');
+    }
+  }
+
+  /// Check if the current user's email is verified
+  bool get isEmailVerified {
+    return currentUser?.emailVerified ?? false;
+  }
+
+  /// Reload user data to get updated email verification status
+  Future<void> reloadUser() async {
+    try {
+      await currentUser?.reload();
+    } catch (e) {
+      throw Exception('Failed to reload user: $e');
+    }
+  }
+
+  /// Resend verification email to the current user
+  Future<void> resendVerificationEmail() async {
+    try {
+      await sendEmailVerification();
+    } catch (e) {
+      rethrow;
+    }
+  }
 }

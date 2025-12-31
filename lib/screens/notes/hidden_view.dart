@@ -8,7 +8,9 @@ import '../edit_note_screen.dart';
 import '../view_note_screen.dart';
 
 class HiddenView extends StatefulWidget {
-  const HiddenView({Key? key}) : super(key: key);
+  final String searchQuery;
+  
+  const HiddenView({Key? key, this.searchQuery = ''}) : super(key: key);
 
   @override
   State<HiddenView> createState() => _HiddenViewState();
@@ -310,20 +312,30 @@ class _HiddenViewState extends State<HiddenView> {
         collectionPath: 'notes',
         orderByField: 'createdAt',
         descending: true,
-      ),
+        whereConditions: {'userId': userId},
+      ).map((notes) {
+        // Filter for hidden, not deleted, and search query
+        return notes.where((note) {
+          final isHidden = note['isHidden'] == true;
+          final isNotDeleted = note['isDeleted'] == false || note['isDeleted'] == null;
+          
+          // Search filter
+          bool matchesSearch = true;
+          if (widget.searchQuery.isNotEmpty) {
+            final title = (note['title'] ?? '').toString().toLowerCase();
+            final content = (note['content'] ?? '').toString().toLowerCase();
+            matchesSearch = title.contains(widget.searchQuery) || content.contains(widget.searchQuery);
+          }
+          
+          return isHidden && isNotDeleted && matchesSearch;
+        }).toList();
+      }),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final allNotes = snapshot.data ?? [];
-        
-        // Filter for hidden notes
-        final hiddenNotes = allNotes.where((note) {
-          return note['userId'] == userId &&
-                 note['isHidden'] == true &&
-                 (note['isDeleted'] == false || note['isDeleted'] == null);
-        }).toList();
+        final hiddenNotes = snapshot.data ?? [];
 
         if (hiddenNotes.isEmpty) {
           return Center(

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'auth/opening_screen.dart'; // Make sure this path matches your structure
+import 'auth/signup_choice_screen.dart';
 
 class OnboardingScreen3 extends StatelessWidget {
   @override
@@ -98,7 +98,7 @@ class OnboardingScreen3 extends StatelessWidget {
                   onPressed: () {
                     Navigator.pushReplacement(
                       context,
-                      MaterialPageRoute(builder: (_) => OpeningScreen()),
+                      MaterialPageRoute(builder: (_) => SignupChoiceScreen()),
                     );
                   },
                   style: ElevatedButton.styleFrom(

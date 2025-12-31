@@ -5,7 +5,9 @@ import '../edit_note_screen.dart';
 import '../view_note_screen.dart';
 
 class AllNotesView extends StatelessWidget {
-  const AllNotesView({Key? key}) : super(key: key);
+  final String searchQuery;
+  
+  const AllNotesView({Key? key, this.searchQuery = ''}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -24,24 +26,63 @@ class AllNotesView extends StatelessWidget {
         collectionPath: 'notes',
         orderByField: 'createdAt',
         descending: true,
-      ),
+        whereConditions: {'userId': userId},
+      ).map((notes) {
+        // Filter for not deleted, not hidden, and search query
+        return notes.where((note) {
+          final isNotDeleted = note['isDeleted'] == false || note['isDeleted'] == null;
+          final isNotHidden = note['isHidden'] == false || note['isHidden'] == null;
+          
+          // Search filter
+          bool matchesSearch = true;
+          if (searchQuery.isNotEmpty) {
+            final title = (note['title'] ?? '').toString().toLowerCase();
+            final content = (note['content'] ?? '').toString().toLowerCase();
+            matchesSearch = title.contains(searchQuery) || content.contains(searchQuery);
+          }
+          
+          return isNotDeleted && isNotHidden && matchesSearch;
+        }).toList();
+      }),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
 
         if (snapshot.hasError) {
+          final error = snapshot.error.toString();
+          if (error.contains('permission-denied') || error.contains('PERMISSION_DENIED')) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.security, size: 60, color: Colors.orange),
+                    const SizedBox(height: 16),
+                    const Text('Access Denied', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Please ensure you have deployed the security rules in Firebase Console.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () {
+                        // Force rebuild
+                        (context as Element).markNeedsBuild();
+                      },
+                      child: const Text('Retry'),
+                    )
+                  ],
+                ),
+              ),
+            );
+          }
           return Center(child: Text('Error: ${snapshot.error}'));
         }
 
-        final allNotes = snapshot.data ?? [];
-        
-        // Filter notes by current user, not deleted, not hidden
-        final userNotes = allNotes.where((note) {
-          return note['userId'] == userId && 
-                 (note['isDeleted'] == false || note['isDeleted'] == null) &&
-                 (note['isHidden'] == false || note['isHidden'] == null);
-        }).toList();
+        final userNotes = snapshot.data ?? [];
 
         if (userNotes.isEmpty) {
           return Center(

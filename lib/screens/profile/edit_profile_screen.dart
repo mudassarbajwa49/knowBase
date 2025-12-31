@@ -244,7 +244,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         Positioned.fill(
                           child: CircularProgressIndicator(
                             value: _uploadProgress,
-                            backgroundColor: Colors.grey.withOpacity(0.3),
+                            color: Colors.black.withValues(alpha: 0.5),
                             valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                         ),

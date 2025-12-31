@@ -3,7 +3,9 @@ import '../../services/firestore_service.dart';
 import '../../services/firebase_auth_service.dart';
 
 class TrashView extends StatelessWidget {
-  const TrashView({Key? key}) : super(key: key);
+  final String searchQuery;
+  
+  const TrashView({Key? key, this.searchQuery = ''}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -20,19 +22,29 @@ class TrashView extends StatelessWidget {
         collectionPath: 'notes',
         orderByField: 'updatedAt',
         descending: true,
-      ),
+        whereConditions: {'userId': userId},
+      ).map((notes) {
+        // Filter for deleted notes and search query
+        return notes.where((note) {
+          final isDeleted = note['isDeleted'] == true;
+          
+          // Search filter
+          bool matchesSearch = true;
+          if (searchQuery.isNotEmpty) {
+            final title = (note['title'] ?? '').toString().toLowerCase();
+            final content = (note['content'] ?? '').toString().toLowerCase();
+            matchesSearch = title.contains(searchQuery) || content.contains(searchQuery);
+          }
+          
+          return isDeleted && matchesSearch;
+        }).toList();
+      }),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final allNotes = snapshot.data ?? [];
-        
-        // Filter for deleted notes
-        final trashedNotes = allNotes.where((note) {
-          return note['userId'] == userId &&
-                 note['isDeleted'] == true;
-        }).toList();
+        final trashedNotes = snapshot.data ?? [];
 
         if (trashedNotes.isEmpty) {
           return Center(

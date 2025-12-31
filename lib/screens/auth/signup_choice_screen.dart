@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'signup_form_screen.dart';
 
+import '../../utils/responsive_utils.dart';
+import '../../utils/page_transitions.dart';
 class SignupChoiceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -8,22 +10,22 @@ class SignupChoiceScreen extends StatelessWidget {
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: EdgeInsets.all(AppSizes.paddingM(context)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const SizedBox(height: 40),
               const Icon(Icons.auto_awesome, size: 72),
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 "Explore the app",
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: AppSizes.fontM(context), fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 "Manage your money in one place and always stay in control.",
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: Colors.grey),
+                style: TextStyle(fontSize: AppSizes.fontM(context), color: Colors.grey),
               ),
               const SizedBox(height: 40),
               ElevatedButton.icon(
@@ -33,7 +35,7 @@ class SignupChoiceScreen extends StatelessWidget {
                 icon: const Icon(Icons.g_mobiledata),
                 label: const Text("Continue with Google"),
                 style: ElevatedButton.styleFrom(
-                  minimumSize: Size(double.infinity, 48),
+                  minimumSize: Size(double.infinity, context.responsive.buttonHeight()),
                   backgroundColor: Colors.black87,
                 ),
               ),
@@ -45,7 +47,7 @@ class SignupChoiceScreen extends StatelessWidget {
                 icon: const Icon(Icons.apple),
                 label: const Text("Continue with Apple"),
                 style: OutlinedButton.styleFrom(
-                  minimumSize: Size(double.infinity, 48),
+                  minimumSize: Size(double.infinity, context.responsive.buttonHeight()),
                 ),
               ),
               const SizedBox(height: 24),
@@ -55,12 +57,12 @@ class SignupChoiceScreen extends StatelessWidget {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => SignUpFormScreen()),
+                    FadeSlidePageRoute(page: SignUpFormScreen()),
                   );
                 },
                 child: const Text("Create account"),
                 style: ElevatedButton.styleFrom(
-                  minimumSize: Size(double.infinity, 48),
+                  minimumSize: Size(double.infinity, context.responsive.buttonHeight()),
                 ),
               ),
               const Spacer(),

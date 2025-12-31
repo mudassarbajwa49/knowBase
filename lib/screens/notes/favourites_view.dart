@@ -5,7 +5,9 @@ import '../edit_note_screen.dart';
 import '../view_note_screen.dart';
 
 class FavouritesView extends StatelessWidget {
-  const FavouritesView({Key? key}) : super(key: key);
+  final String searchQuery;
+  
+  const FavouritesView({Key? key, this.searchQuery = ''}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -22,21 +24,31 @@ class FavouritesView extends StatelessWidget {
         collectionPath: 'notes',
         orderByField: 'createdAt',
         descending: true,
-      ),
+        whereConditions: {'userId': userId},
+      ).map((notes) {
+        // Filter for favourites, not deleted, not hidden, and search query
+        return notes.where((note) {
+          final isFavourite = note['isFavourite'] == true;
+          final isNotDeleted = note['isDeleted'] == false || note['isDeleted'] == null;
+          final isNotHidden = note['isHidden'] == false || note['isHidden'] == null;
+          
+          // Search filter
+          bool matchesSearch = true;
+          if (searchQuery.isNotEmpty) {
+            final title = (note['title'] ?? '').toString().toLowerCase();
+            final content = (note['content'] ?? '').toString().toLowerCase();
+            matchesSearch = title.contains(searchQuery) || content.contains(searchQuery);
+          }
+          
+          return isFavourite && isNotDeleted && isNotHidden && matchesSearch;
+        }).toList();
+      }),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final allNotes = snapshot.data ?? [];
-        
-        // Filter for favourite notes
-        final favouriteNotes = allNotes.where((note) {
-          return note['userId'] == userId &&
-                 note['isFavourite'] == true &&
-                 (note['isDeleted'] == false || note['isDeleted'] == null) &&
-                 (note['isHidden'] == false || note['isHidden'] == null);
-        }).toList();
+        final favouriteNotes = snapshot.data ?? [];
 
         if (favouriteNotes.isEmpty) {
           return Center(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'onboarding_screen_2.dart'; // ✅ Correct file name
+import 'onboarding_screen_2.dart';
+import 'auth/signup_choice_screen.dart';
 
 class OnboardingScreen extends StatelessWidget {
   @override
@@ -17,7 +18,10 @@ class OnboardingScreen extends StatelessWidget {
                 alignment: Alignment.topRight,
                 child: TextButton(
                   onPressed: () {
-                    // TODO: Navigate to home or login
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (_) => SignupChoiceScreen()),
+                    );
                   },
                   child: const Text(
                     'Skip',

@@ -1,6 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'screens/auth/opening_screen.dart';
+import 'screens/auth/signup_choice_screen.dart';
 import 'screens/notes/home_notes_screen.dart';
 
 /// Auth wrapper that decides whether to show auth screens or home screen
@@ -27,8 +27,8 @@ class AuthWrapper extends StatelessWidget {
           return const HomeNotesScreen();
         }
 
-        // Otherwise, show opening/login screen
-        return const OpeningScreen();
+        // Otherwise, show signup choice screen
+        return SignupChoiceScreen();
       },
     );
   }

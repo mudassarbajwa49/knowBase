@@ -119,33 +119,64 @@ flutter pub get
 
 ✅ **iOS Configuration** - Will be handled by FlutterFire CLI
 
-## Step 8: Update Security Rules (Important!)
+## Step 8: Deploy Firestore Security Rules
 
-### Firestore Security Rules
+> [!IMPORTANT]
+> **Action Required:** Your Firestore database is currently denying all access because the test mode rules have expired. You must deploy the security rules immediately to restore app functionality.
 
-After testing, update your Firestore rules in Firebase Console:
+### Understanding the Issue
+
+When you created your Firestore database, you chose "Start in test mode", which allowed unrestricted access for 30 days. That period has now expired, and all client requests are being denied. This is why you're seeing "Firestore access denied" errors after login.
+
+### Deploy Security Rules via Firebase Console
+
+Your project now includes a `firestore.rules` file with production-ready security rules. Follow these steps to deploy them:
+
+1. **Open the security rules file:**
+   - Open `firestore.rules` in your project root
+   - Copy the entire contents (Ctrl+A, Ctrl+C)
+
+2. **Navigate to Firebase Console:**
+   - Go to [Firebase Console](https://console.firebase.google.com/)
+   - Select your project: **KnowBase App** (knowbase-app-47444)
+
+3. **Access Firestore Rules:**
+   - Click on **"Firestore Database"** in the left sidebar
+   - Click on the **"Rules"** tab at the top
+
+4. **Update the rules:**
+   - Delete all existing content in the rules editor
+   - Paste the contents from your `firestore.rules` file
+   - Click **"Publish"** button
+
+5. **Verify deployment:**
+   - You should see a success message
+   - The rules should now show as "Active"
+
+### What These Rules Do
+
+The new security rules ensure:
+
+✅ **Authentication Required:** Only authenticated users can access the database  
+✅ **Data Isolation:** Users can only read/write their own notes, events, and profile  
+✅ **Ownership Validation:** The `userId` field is validated to prevent spoofing  
+✅ **Secure Updates:** Users cannot change the owner of a document
+
+### Example Rules Structure
 
 ```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    // Users can only read/write their own documents
-    match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-    
-    // Example: Notes collection where users can only access their own notes
-    match /notes/{noteId} {
-      allow read, write: if request.auth != null && 
-                           resource.data.userId == request.auth.uid;
-    }
-  }
+// Notes collection - users can only access their own notes
+match /notes/{noteId} {
+  allow read: if request.auth.uid == resource.data.userId;
+  allow create: if request.auth.uid == request.resource.data.userId;
+  allow update: if request.auth.uid == resource.data.userId;
+  allow delete: if request.auth.uid == resource.data.userId;
 }
 ```
 
 ### Storage Security Rules
 
-Update your Storage rules:
+For Firebase Storage, also update the rules in **Storage → Rules** tab:
 
 ```javascript
 rules_version = '2';
@@ -158,6 +189,8 @@ service firebase.storage {
   }
 }
 ```
+
+
 
 ## Step 9: Test Your Firebase Integration
 

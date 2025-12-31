@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../services/firebase_auth_service.dart';
 import '../../services/analytics_service.dart';
-import '../notes/home_notes_screen.dart';
-import 'login_screen.dart';
+import 'email_verification_screen.dart';
 
+import '../../utils/responsive_utils.dart';
+import '../../utils/page_transitions.dart';
 class SignUpFormScreen extends StatefulWidget {
   const SignUpFormScreen({super.key});
 
@@ -71,23 +72,21 @@ class _SignUpFormScreenState extends State<SignUpFormScreen> {
         password: password,
       );
 
+      // Send verification email
+      await _authService.sendEmailVerification();
+
       // Log analytics event
       await _analyticsService.logSignUp(signUpMethod: 'email');
 
-      // Navigate to home screen (user is auto-logged in after signup)
+      // Sign out the user to prevent auto-login without verification
+      await _authService.signOut();
+
+      // Navigate to email verification screen
       if (mounted) {
         Navigator.pushAndRemoveUntil(
           context,
-          MaterialPageRoute(builder: (_) => const HomeNotesScreen()),
+          FadeSlidePageRoute(page: EmailVerificationScreen(email: email)),
           (route) => false,  // Remove all previous routes
-        );
-        
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Account created successfully!'),
-            backgroundColor: Colors.green,
-            duration: Duration(seconds: 1),
-          ),
         );
       }
     } catch (e) {
@@ -123,7 +122,7 @@ class _SignUpFormScreenState extends State<SignUpFormScreen> {
       ),
       backgroundColor: Colors.white,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: EdgeInsets.symmetric(horizontal: AppSizes.paddingM(context), vertical: AppSizes.paddingS(context)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -132,11 +131,11 @@ class _SignUpFormScreenState extends State<SignUpFormScreen> {
             // Show error message if any
             if (_errorMessage != null)
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: EdgeInsets.all(AppSizes.paddingM(context)),
                 margin: const EdgeInsets.only(bottom: 16),
                 decoration: BoxDecoration(
                   color: Colors.red.shade50,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(AppSizes.radiusL(context)),
                   border: Border.all(color: Colors.red.shade200),
                 ),
                 child: Row(
@@ -186,7 +185,7 @@ class _SignUpFormScreenState extends State<SignUpFormScreen> {
                 backgroundColor: const Color(0xFF007AFF),
                 padding: const EdgeInsets.symmetric(vertical: 18),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppSizes.radiusL(context)),
                 ),
               ),
               child: _isLoading
@@ -198,17 +197,17 @@ class _SignUpFormScreenState extends State<SignUpFormScreen> {
                         valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                       ),
                     )
-                  : const Text(
+                  : Text(
                       'Create account',
-                      style: TextStyle(fontSize: 16, color: Colors.white),
+                      style: TextStyle(fontSize: AppSizes.fontM(context), color: Colors.white),
                     ),
             ),
 
             const SizedBox(height: 16),
-            const Text(
+            Text(
               "By creating an account you agree to our Terms & Conditions",
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: Colors.grey),
+              style: TextStyle(fontSize: AppSizes.fontM(context), color: Colors.grey),
             ),
           ],
         ),

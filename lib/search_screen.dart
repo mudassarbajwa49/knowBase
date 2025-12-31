@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'services/firestore_service.dart';
 import 'services/firebase_auth_service.dart';
-import 'screens/edit_note_screen.dart';
 import 'screens/view_note_screen.dart';
 
 class SearchScreen extends StatefulWidget {

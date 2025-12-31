@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../auth_wrapper.dart';
+import 'onboarding_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   @override
@@ -13,10 +13,12 @@ class _SplashScreenState extends State<SplashScreen> {
 
     // Navigate after delay
     Future.delayed(const Duration(seconds: 2), () {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const AuthWrapper()),
-      );
+      if (mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => OnboardingScreen()),
+        );
+      }
     });
   }
 
@@ -38,23 +40,26 @@ class _SplashScreenState extends State<SplashScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Spacer(flex: 3),
+            // Logo Image
             Container(
-              padding: const EdgeInsets.all(24),
+              width: 120,
+              height: 120,
               decoration: BoxDecoration(
-                color: Colors.white,
                 borderRadius: BorderRadius.circular(32),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 8,
-                    offset: Offset(0, 4),
+                    color: Colors.black26,
+                    blurRadius: 16,
+                    offset: Offset(0, 8),
                   ),
                 ],
               ),
-              child: Icon(
-                Icons.menu_book_rounded,
-                size: 64,
-                color: Color(0xFF4A00E0),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(32),
+                child: Image.asset(
+                  'assets/images/app_logo.png',
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
             const SizedBox(height: 32),
@@ -96,7 +101,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 onPressed: () {
                   Navigator.pushReplacement(
                     context,
-                    MaterialPageRoute(builder: (_) => const AuthWrapper()),
+                    MaterialPageRoute(builder: (_) => OnboardingScreen()),
                   );
                 },
                 style: ElevatedButton.styleFrom(
